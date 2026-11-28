@@ -62,20 +62,21 @@ export function TeamsPage() {
             {invites.length > 0 && <h2>Teams</h2>}
             {rest.length === 0 && <Empty title="You are not on a team yet">Browse projects, scan a team QR code, or ask the concierge to build one.</Empty>}
             {rest.map((t) => (
-              <Link key={t.teamId} to={`/projects/${t.projectId}`} className="card card-link">
-                <div className="spread">
-                  <div>
-                    <strong>{t.title}</strong>
-                    <div className="row-wrap" style={{ marginTop: 6 }}>
-                      <DomainChip domain={t.domain} />
-                      <Chip>{t.memberCount}/{t.teamSize} members</Chip>
-                      {t.status === 'requested' && <Chip tone="warn">Request pending</Chip>}
-                      {t.isOwner && t.pendingRequests > 0 && <Chip tone="warn">{t.pendingRequests} request{t.pendingRequests === 1 ? '' : 's'} to review</Chip>}
-                    </div>
+              <div key={t.teamId} className="card spread" style={{ flexWrap: 'wrap' }}>
+                <Link to={`/projects/${t.projectId}`} className="grow">
+                  <strong>{t.title}</strong>
+                  <div className="row-wrap" style={{ marginTop: 6 }}>
+                    <DomainChip domain={t.domain} />
+                    <Chip>{t.memberCount}/{t.teamSize} members</Chip>
+                    {t.status === 'requested' && <Chip tone="warn">Request pending</Chip>}
+                    {t.isOwner && t.pendingRequests > 0 && <Chip tone="warn">{t.pendingRequests} request{t.pendingRequests === 1 ? '' : 's'} to review</Chip>}
                   </div>
+                </Link>
+                <div className="row">
                   <Chip tone={t.isOwner ? 'accent' : 'default'}>{t.role}</Chip>
+                  {t.workspaceId && <Link className="btn btn-small btn-primary" to={`/space/${t.workspaceId}`}><Icon name="hash" size={14} /> SquadSpace</Link>}
                 </div>
-              </Link>
+              </div>
             ))}
           </section>
           <section className="card stack" style={{ maxWidth: 420 }}>

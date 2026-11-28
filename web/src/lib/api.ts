@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:4000';
+export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:4000';
+const BASE = API_BASE;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: { field: string; message: string }[]) {

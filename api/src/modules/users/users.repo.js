@@ -3,6 +3,7 @@ import { db } from '../../db/index.js';
 // Public profile: never includes email or password hash.
 const PROFILE_COLUMNS = `
   u.id, u.name, u.headline, u.bio, u.interests,
+  u.github_url AS "githubUrl", u.linkedin_url AS "linkedinUrl",
   u.experience_level AS "experienceLevel",
   COALESCE((
     SELECT json_agg(json_build_object('name', s.name, 'category', s.category, 'level', us.level) ORDER BY s.name)
@@ -14,10 +15,10 @@ const PROFILE_COLUMNS = `
   ), '[]'::json) AS availability`;
 
 export const usersRepo = {
-  async create({ name, email, passwordHash }, exec = db) {
+  async create({ name, email, passwordHash, githubUrl = '', linkedinUrl = '' }, exec = db) {
     const { rows } = await exec.query(
-      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id',
-      [name, email, passwordHash],
+      'INSERT INTO users (name, email, password_hash, github_url, linkedin_url) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+      [name, email, passwordHash, githubUrl, linkedinUrl],
     );
     return rows[0].id;
   },
@@ -47,7 +48,15 @@ export const usersRepo = {
   },
 
   async updateFields(id, fields, exec = db) {
-    const columns = { name: 'name', headline: 'headline', bio: 'bio', interests: 'interests', experienceLevel: 'experience_level' };
+    const columns = {
+      name: 'name',
+      headline: 'headline',
+      bio: 'bio',
+      interests: 'interests',
+      experienceLevel: 'experience_level',
+      githubUrl: 'github_url',
+      linkedinUrl: 'linkedin_url',
+    };
     const sets = [];
     const params = [id];
     for (const [key, column] of Object.entries(columns)) {

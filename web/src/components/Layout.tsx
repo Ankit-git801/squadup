@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { isNative } from '../lib/native';
 import { useLoad } from '../lib/useLoad';
-import type { Notification } from '../types';
+import type { Notification, WorkspaceSummary } from '../types';
 import { Avatar } from './ui';
 import { Icon } from './icons';
 
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/', label: 'Projects', icon: 'feed' },
   { to: '/concierge', label: 'Concierge', icon: 'spark' },
   { to: '/teams', label: 'My teams', icon: 'team' },
+  { to: '/space', label: 'SquadSpace', icon: 'hash' },
   { to: '/inbox', label: 'Inbox', icon: 'inbox' },
   { to: '/dashboard', label: 'Dashboard', icon: 'chart' },
 ];
@@ -19,11 +20,17 @@ const NAV = [
 export function Layout({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const { mode, toggle } = useTheme();
+  const location = useLocation();
   const { data } = useLoad<{ items: Notification[]; unread: number }>('/notifications');
+  const { data: spaces } = useLoad<{ items: WorkspaceSummary[] }>('/workspaces');
   const unread = data?.unread ?? 0;
+  const spaceUnread = (spaces?.items ?? []).reduce((sum, w) => sum + (w.unreadCount || 0), 0);
 
   // Inside the app the native shell draws the tab bar, so the web layer shows content only.
-  if (isNative) return <main className="content content-native">{children}</main>;
+  if (isNative) return <main className={location.pathname.startsWith('/space') ? 'space-native' : 'content content-native'}>{children}</main>;
+
+  // SquadSpace uses a full-bleed 4-panel Discord-style desktop workspace layout.
+  if (location.pathname.startsWith('/space')) return <div className="space-viewport">{children}</div>;
 
   return (
     <div className="shell">
@@ -38,6 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <Icon name={item.icon} />
               <span>{item.label}</span>
               {item.to === '/inbox' && unread > 0 && <span className="badge">{unread}</span>}
+              {item.to === '/space' && spaceUnread > 0 && <span className="badge">{spaceUnread}</span>}
             </NavLink>
           ))}
         </nav>

@@ -1,9 +1,10 @@
 // Native profile screen: edit your matching profile, switch theme, see device feature status.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { api, ApiError, errorMessage } from '../api';
 import { cacheGet, cachePut } from '../native/cache';
 import type { PushMode } from '../native/notifications';
+import { validateGitHubUrl, validateLinkedInUrl } from '../socialUrls';
 import { useSession } from '../session';
 import { useTheme } from '../theme';
 import type { Profile } from '../types';
@@ -65,6 +66,12 @@ export function ProfileScreen({ online, pushMode }: { online: boolean; pushMode:
 
   async function save() {
     if (!profile) return;
+    const ghError = validateGitHubUrl(profile.githubUrl ?? '');
+    const liError = validateLinkedInUrl(profile.linkedinUrl ?? '');
+    if (ghError || liError) {
+      setError(ghError || liError);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -72,7 +79,10 @@ export function ProfileScreen({ online, pushMode }: { online: boolean; pushMode:
         token,
         method: 'PUT',
         body: {
-          name: profile.name, headline: profile.headline, bio: profile.bio, interests: profile.interests, experienceLevel: profile.experienceLevel,
+          name: profile.name, headline: profile.headline, bio: profile.bio,
+          githubUrl: (profile.githubUrl ?? '').trim(),
+          linkedinUrl: (profile.linkedinUrl ?? '').trim(),
+          interests: profile.interests, experienceLevel: profile.experienceLevel,
           skills: profile.skills.map((s) => ({ name: s.name, level: s.level })), availability: profile.availability,
         },
       });
@@ -111,6 +121,18 @@ export function ProfileScreen({ online, pushMode }: { online: boolean; pushMode:
           <Field label="Name" value={profile.name} onChangeText={(name) => patch({ name })} maxLength={80} />
           <Field label="Headline" value={profile.headline} onChangeText={(headline) => patch({ headline })} maxLength={120} placeholder="Backend developer · 3rd year CSE" />
           <Field label="About" value={profile.bio} onChangeText={(bio) => patch({ bio })} maxLength={600} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+          <Field label="GitHub Profile URL" value={profile.githubUrl ?? ''} onChangeText={(githubUrl) => patch({ githubUrl })} autoCapitalize="none" keyboardType="url" maxLength={200} placeholder="https://github.com/username" />
+          <Field label="LinkedIn Profile URL" value={profile.linkedinUrl ?? ''} onChangeText={(linkedinUrl) => patch({ linkedinUrl })} autoCapitalize="none" keyboardType="url" maxLength={250} placeholder="https://www.linkedin.com/in/username/" />
+          {(Boolean(profile.githubUrl?.trim()) || Boolean(profile.linkedinUrl?.trim())) && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {Boolean(profile.githubUrl?.trim()) && (
+                <Chip label="Open GitHub" color={colors.cyan} onPress={() => Linking.openURL(profile.githubUrl!.trim()).catch(() => {})} />
+              )}
+              {Boolean(profile.linkedinUrl?.trim()) && (
+                <Chip label="Open LinkedIn" color={colors.cyan} onPress={() => Linking.openURL(profile.linkedinUrl!.trim()).catch(() => {})} />
+              )}
+            </View>
+          )}
           <Body bold>Experience level</Body>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[1, 2, 3, 4, 5].map((level) => (

@@ -1,16 +1,19 @@
 import { transaction } from '../../db/index.js';
 import { notFound } from '../../lib/errors.js';
+import { grantWorkspaceAccess } from '../../realtime/socket.js';
 import { teamsRepo } from '../teams/teams.repo.js';
 import { generateJoinCode } from '../teams/teams.service.js';
+import { workspacesRepo } from '../workspaces/workspaces.repo.js';
 import { projectsRepo } from './projects.repo.js';
 
-/** Create a project, its roles and its team (owner as first member) atomically. */
+/** Create a project, its roles, its team (owner as first member), and its SquadSpace workspace atomically. */
 export async function createProjectWithTeam(tx, { ownerId, title, domain, description, teamSize, roles }) {
   const projectId = await projectsRepo.create({ ownerId, title, domain, description, teamSize }, tx);
   await projectsRepo.addRoles(projectId, roles, tx);
   const teamId = await teamsRepo.create(projectId, generateJoinCode(), tx);
   await teamsRepo.upsertMember({ teamId, userId: ownerId, role: 'Owner', status: 'active' }, tx);
-  return { projectId, teamId };
+  const workspaceId = await workspacesRepo.createWithDefaults({ teamId, name: title, description, ownerId }, tx);
+  return { projectId, teamId, workspaceId };
 }
 
 export const projectsService = {
@@ -19,7 +22,8 @@ export const projectsService = {
   },
 
   async create(ownerId, input) {
-    const { projectId } = await transaction((tx) => createProjectWithTeam(tx, { ownerId, ...input }));
+    const { projectId, workspaceId } = await transaction((tx) => createProjectWithTeam(tx, { ownerId, ...input }));
+    await grantWorkspaceAccess(ownerId, workspaceId);
     return this.get(projectId, ownerId);
   },
 
@@ -27,7 +31,11 @@ export const projectsService = {
   async get(projectId, viewerId) {
     const project = await projectsRepo.findById(projectId);
     if (!project) throw notFound('Project');
-    const [team, members] = await Promise.all([teamsRepo.findByProject(projectId), teamsRepo.members(project.teamId)]);
+    const [team, members, workspace] = await Promise.all([
+      teamsRepo.findByProject(projectId),
+      teamsRepo.members(project.teamId),
+      workspacesRepo.findByTeamId(project.teamId),
+    ]);
     const isOwner = project.owner.id === viewerId;
     const mine = members.find((m) => m.userId === viewerId);
     const isActiveMember = mine?.status === 'active';
@@ -35,6 +43,7 @@ export const projectsService = {
       ...project,
       isOwner,
       myStatus: mine?.status || null,
+      workspaceId: isActiveMember && workspace ? workspace.id : null,
       // The join code is a capability: only people already on the team may see and share it.
       joinCode: isActiveMember ? team.joinCode : null,
       // Pending invites and requests are the owner's business only.

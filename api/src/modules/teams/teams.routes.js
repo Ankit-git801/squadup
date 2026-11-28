@@ -31,3 +31,14 @@ teamsRouter.post('/:teamId/invite/respond', validate(teamParam, 'params'), valid
   await teamsService.respondToInvite(req.userId, req.valid.params.teamId, req.valid.body.accept);
   res.status(204).end();
 });
+
+teamsRouter.post('/:teamId/leave', validate(teamParam, 'params'), async (req, res) => {
+  await teamsService.leaveTeam(req.userId, req.valid.params.teamId);
+  res.status(204).end();
+});
+
+teamsRouter.delete('/:teamId/members/:userId', validate(memberParam, 'params'), async (req, res) => {
+  const { teamId, userId } = req.valid.params;
+  await teamsService.removeMember(req.userId, teamId, userId);
+  res.status(204).end();
+});

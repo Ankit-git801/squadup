@@ -9,12 +9,8 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native build outputs
+# Native
 .kotlin/
-.gradle/
-/android/.gradle/
-/android/app/build/
-/android/app/.cxx/
 *.orig.*
 *.jks
 *.p8
@@ -39,3 +35,7 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# generated native folders
+/ios
+/android
