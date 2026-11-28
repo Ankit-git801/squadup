@@ -28,7 +28,7 @@ npm run api          # terminal 1: API on http://localhost:4000
 npm run web          # terminal 2: web app on http://localhost:5173
 ```
 
-Open http://localhost:5173 and press **Use the demo account** (`demo@squadup.app` / `demo1234`; every seeded
+Open http://localhost:5173 and sign in with the demo account (`demo@squadup.app` / `demo1234`; every seeded
 student uses the same password, for example `riya@squadup.app`).
 
 `npm run seed` resets the demo data at any time, including while the API is running (the running API reseeds
