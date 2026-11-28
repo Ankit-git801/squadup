@@ -16,7 +16,11 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('*'),
   // Empty = the agent runs in deterministic fallback mode (no LLM calls).
   ANTHROPIC_API_KEY: z.string().optional(),
-  LLM_MODEL: z.string().default('claude-opus-5-5'),
+  GROQ_API_KEY: z.string().optional(),
+  // Which provider the concierge uses. Unset = groq if only GROQ_API_KEY is set, else anthropic.
+  LLM_PROVIDER: z.enum(['anthropic', 'groq']).optional(),
+  // Unset = the provider's default model (see DEFAULT_MODELS below).
+  LLM_MODEL: z.string().optional(),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
   AGENT_RUNS_PER_MINUTE: z.coerce.number().int().positive().default(6),
   PUSH_ENABLED: z.enum(['true', 'false']).default('true'),
@@ -41,6 +45,10 @@ if (env.NODE_ENV === 'production') {
   }
 }
 
+const DEFAULT_MODELS = { anthropic: 'claude-opus-5-5', groq: 'openai/gpt-oss-120b' };
+const llmProvider = env.LLM_PROVIDER || (env.GROQ_API_KEY && !env.ANTHROPIC_API_KEY ? 'groq' : 'anthropic');
+const llmApiKey = (llmProvider === 'groq' ? env.GROQ_API_KEY : env.ANTHROPIC_API_KEY) || null;
+
 export const config = Object.freeze({
   env: env.NODE_ENV,
   port: env.PORT,
@@ -48,7 +56,12 @@ export const config = Object.freeze({
   pgliteDir: env.PGLITE_DIR,
   jwt: { secret: env.JWT_SECRET, expiresIn: env.JWT_EXPIRES_IN },
   corsOrigins: env.CORS_ORIGINS === '*' ? '*' : env.CORS_ORIGINS.split(',').map((s) => s.trim()),
-  llm: { apiKey: env.ANTHROPIC_API_KEY || null, model: env.LLM_MODEL, timeoutMs: env.LLM_TIMEOUT_MS },
+  llm: {
+    provider: llmProvider,
+    apiKey: llmApiKey,
+    model: env.LLM_MODEL || DEFAULT_MODELS[llmProvider],
+    timeoutMs: env.LLM_TIMEOUT_MS,
+  },
   agentRunsPerMinute: env.AGENT_RUNS_PER_MINUTE,
   pushEnabled: env.PUSH_ENABLED === 'true',
 });
