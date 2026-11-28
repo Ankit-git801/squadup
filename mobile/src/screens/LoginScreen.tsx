@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { errorMessage } from '../api';
+import { useSession } from '../session';
+import { useTheme } from '../theme';
+import { Banner, Block, Body, Button, Field } from '../components/ui';
+
+/** Native sign-in. The web layer never shows its own login inside the app. */
+export function LoginScreen() {
+  const { colors } = useTheme();
+  const { signIn, register, biometrics } = useSession();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  const submit = () => run(() => (mode === 'login' ? signIn(email.trim(), password) : register(name.trim(), email.trim(), password)));
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.violet }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 40, fontWeight: '900', letterSpacing: -1.5, color: colors.ink }}>SQUADUP</Text>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.yellow, borderWidth: 3, borderColor: colors.ink, paddingHorizontal: 8, transform: [{ rotate: '-1.5deg' }] }}>
+              <Text style={{ fontSize: 20, fontWeight: '900', color: colors.ink }}>Find your hackathon team</Text>
+            </View>
+          </View>
+          <Block offset={6}>
+            <View style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}><Button small label="Sign in" color={mode === 'login' ? colors.pink : undefined} onPress={() => setMode('login')} /></View>
+                <View style={{ flex: 1 }}><Button small label="Create account" color={mode === 'register' ? colors.pink : undefined} onPress={() => setMode('register')} /></View>
+              </View>
+              {mode === 'register' && <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" />}
+              <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+              <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              {error && <Banner color={colors.red} text={error} />}
+              <Button label={mode === 'login' ? 'Sign in' : 'Create account'} color={colors.yellow} busy={busy} onPress={submit} />
+              <Button label="Use the demo account" disabled={busy} onPress={() => run(() => signIn('demo@squadup.app', 'demo1234'))} />
+              <Body muted>
+                {biometrics === 'ready'
+                  ? 'Next time, unlock with your fingerprint or face.'
+                  : 'Set up a fingerprint or face on this phone to unlock the app without a password.'}
+              </Body>
+            </View>
+          </Block>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
