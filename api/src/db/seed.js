@@ -3,6 +3,8 @@
 //   npm run seed            reset and load
 // Every seeded account uses the password in DEMO_PASSWORD.
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { getDb, closeDb, transaction } from './index.js';
@@ -229,7 +231,8 @@ async function reseedRunningApi() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
   if (config.env === 'production' && !process.argv.includes('--force')) {
     console.error('Refusing to reset a production database. Pass --force if you really mean it.');
     process.exit(1);
