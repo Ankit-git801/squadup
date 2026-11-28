@@ -13,7 +13,9 @@ const server = createApp({ devTools: createDevTools() }).listen(config.port, '0.
   logger.info('api_started', {
     port: config.port,
     database: database.kind,
-    agentMode: config.llm.apiKey ? `llm (${config.llm.model})` : 'fallback (no ANTHROPIC_API_KEY)',
+    agentMode: config.llm.apiKey
+      ? `llm (${config.llm.provider}: ${config.llm.model})`
+      : `fallback (no ${config.llm.provider === 'groq' ? 'GROQ' : 'ANTHROPIC'}_API_KEY)`,
   });
 });
 attachSocket(server);
