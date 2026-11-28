@@ -145,6 +145,26 @@ function ProjectView({ id }: { id: string }) {
             </section>
           )}
 
+          {project.isOwner && (
+            <section className="card stack">
+              <h2>Danger zone</h2>
+              <button
+                className="btn btn-danger"
+                disabled={busy}
+                onClick={async () => {
+                  if (window.confirm('Are you sure you want to delete this project and team?')) {
+                    await act(async () => {
+                      await api(`/projects/${project.id}`, { method: 'DELETE' });
+                      navigate('/projects');
+                    });
+                  }
+                }}
+              >
+                Delete project
+              </button>
+            </section>
+          )}
+
           {project.myStatus === 'active' && !project.isOwner && (
             <section className="card stack">
               <h2>Membership</h2>

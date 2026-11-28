@@ -19,6 +19,7 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<{ githubUrl?: string; linkedinUrl?: string }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function submit(body: Record<string, string>, path: string) {
     setBusy(true);
@@ -89,8 +90,17 @@ export function LoginPage() {
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </label>
           <label className="field">
-            <span>Password</span>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'register' ? 8 : 1}
+            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              Password
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12, fontWeight: 'bold' }}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </span>
+            <input className="input" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'register' ? 8 : 1}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </label>
           {mode === 'register' && (
@@ -131,9 +141,6 @@ export function LoginPage() {
           )}
           {error && <ErrorNote message={error} />}
           <button className="btn btn-primary" disabled={busy}>{busy ? 'Please wait' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => submit({ email: 'demo@squadup.app', password: 'demo1234' }, '/auth/login')}>
-            Use the demo account
-          </button>
         </form>
       </section>
     </div>

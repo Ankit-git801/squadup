@@ -1,5 +1,5 @@
 import { transaction } from '../../db/index.js';
-import { notFound } from '../../lib/errors.js';
+import { notFound, forbidden } from '../../lib/errors.js';
 import { grantWorkspaceAccess } from '../../realtime/socket.js';
 import { teamsRepo } from '../teams/teams.repo.js';
 import { generateJoinCode } from '../teams/teams.service.js';
@@ -49,5 +49,13 @@ export const projectsService = {
       // Pending invites and requests are the owner's business only.
       members: members.filter((m) => m.status === 'active' || (isOwner && m.status !== 'declined')),
     };
+  },
+
+  async delete(projectId, userId) {
+    const project = await projectsRepo.findById(projectId);
+    if (!project) throw notFound('Project');
+    if (project.owner.id !== userId) throw forbidden('Only the project owner can delete it');
+    await projectsRepo.delete(projectId);
+    return { success: true };
   },
 };
