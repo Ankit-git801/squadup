@@ -50,6 +50,10 @@ export const projectsRepo = {
     return rows[0] || null;
   },
 
+  async delete(id, exec = db) {
+    await exec.query('DELETE FROM projects WHERE id = $1', [id]);
+  },
+
   async create({ ownerId, title, domain, description, teamSize }, exec = db) {
     const { rows } = await exec.query(
       `INSERT INTO projects (owner_id, title, domain, description, team_size)

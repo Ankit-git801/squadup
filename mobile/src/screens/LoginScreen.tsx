@@ -19,6 +19,7 @@ export function LoginScreen() {
   const [linkedinUrl, setLinkedinUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -50,7 +51,7 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.violet }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 6 }}>
             <Text style={{ fontSize: 40, fontWeight: '900', letterSpacing: -1.5, color: colors.ink }}>SQUADUP</Text>
@@ -66,7 +67,21 @@ export function LoginScreen() {
               </View>
               {mode === 'register' && <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" />}
               <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-              <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              <Field
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                rightElement={
+                  <Text
+                    style={{ padding: 10, fontWeight: '700', color: colors.text }}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </Text>
+                }
+              />
               {mode === 'register' && (
                 <>
                   <Field label="GitHub Profile URL" value={githubUrl} onChangeText={setGithubUrl} autoCapitalize="none" keyboardType="url" placeholder="https://github.com/username" />
@@ -75,7 +90,6 @@ export function LoginScreen() {
               )}
               {error && <Banner color={colors.red} text={error} />}
               <Button label={mode === 'login' ? 'Sign in' : 'Create account'} color={colors.yellow} busy={busy} onPress={submit} />
-              <Button label="Use the demo account" disabled={busy} onPress={() => run(() => signIn('demo@squadup.app', 'demo1234'))} />
               <Body muted>
                 {biometrics === 'ready'
                   ? 'Next time, unlock with your fingerprint or face.'

@@ -51,3 +51,8 @@ projectsRouter.post('/:id/join-requests', outreachLimiter, validate(idParam, 'pa
   await teamsService.requestToJoin(req.userId, req.valid.params.id, req.valid.body.role);
   res.status(202).end();
 });
+
+projectsRouter.delete('/:id', validate(idParam, 'params'), async (req, res) => {
+  await projectsService.delete(req.valid.params.id, req.userId);
+  res.status(204).end();
+});

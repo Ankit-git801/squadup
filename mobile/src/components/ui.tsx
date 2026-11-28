@@ -45,25 +45,31 @@ export function Chip({ label, selected, onPress, color }: { label: string; selec
   const { colors } = useTheme();
   const background = selected ? colors.cyan : color ?? colors.surface;
   const body = (
-    <View style={{ borderWidth: 2, borderColor: colors.border, borderRadius: 4, paddingVertical: 4, paddingHorizontal: 10, backgroundColor: background }}>
-      <Text style={{ color: selected || color ? colors.ink : colors.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+    <View>
+      {selected && <View style={[StyleSheet.absoluteFill, { top: 2, left: 2, right: -2, bottom: -2, backgroundColor: colors.shadow, borderRadius: 4 }]} />}
+      <View style={{ borderWidth: 2, borderColor: colors.border, borderRadius: 4, paddingVertical: 4, paddingHorizontal: 10, backgroundColor: background }}>
+        <Text style={{ color: selected || color ? colors.ink : colors.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+      </View>
     </View>
   );
   if (!onPress) return body;
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label}>{body}</Pressable>;
 }
 
-export function Field({ label, ...props }: { label: string } & TextInputProps) {
+export function Field({ label, rightElement, ...props }: { label: string; rightElement?: ReactNode } & TextInputProps) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase' }}>{label}</Text>
-      <TextInput
-        placeholderTextColor={colors.muted}
-        accessibilityLabel={label}
-        {...props}
-        style={[{ borderWidth: BORDER, borderColor: colors.border, borderRadius: RADIUS, backgroundColor: colors.surface, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 }, props.style]}
-      />
+      <View style={[{ borderWidth: BORDER, borderColor: colors.border, borderRadius: RADIUS, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center' }]}>
+        <TextInput
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={label}
+          {...props}
+          style={[{ color: colors.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, flex: 1 }, props.style]}
+        />
+        {rightElement}
+      </View>
     </View>
   );
 }
