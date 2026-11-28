@@ -4,6 +4,8 @@ export interface Profile {
   email?: string;
   headline: string;
   bio: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
   interests: string[];
   experienceLevel: number;
   skills: { name: string; category: string; level: number }[];

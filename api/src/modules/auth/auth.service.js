@@ -8,13 +8,13 @@ const BCRYPT_ROUNDS = 10;
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 export const authService = {
-  async register({ name, email, password }) {
+  async register({ name, email, password, githubUrl = '', linkedinUrl = '' }) {
     const normalised = email.toLowerCase();
     if (await usersRepo.findCredentialsByEmail(normalised)) throw conflict('An account with this email already exists');
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     let userId;
     try {
-      userId = await usersRepo.create({ name, email: normalised, passwordHash });
+      userId = await usersRepo.create({ name, email: normalised, passwordHash, githubUrl, linkedinUrl });
     } catch (err) {
       // Two sign-ups with the same email at the same moment: the unique index decides.
       if (err?.code === '23505') throw conflict('An account with this email already exists');

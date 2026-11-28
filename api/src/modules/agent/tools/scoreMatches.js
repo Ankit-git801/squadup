@@ -8,6 +8,8 @@ const toMatch = (m) => m && {
     headline: m.candidate.headline,
     experienceLevel: m.candidate.experienceLevel,
     skills: m.candidate.skills.map((s) => s.name),
+    githubUrl: m.candidate.githubUrl || '',
+    linkedinUrl: m.candidate.linkedinUrl || '',
   },
   score: m.score,
   breakdown: m.breakdown,

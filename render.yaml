@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.x
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL

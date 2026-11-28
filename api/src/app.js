@@ -13,6 +13,7 @@ import { messagesRouter } from './modules/messages/messages.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { agentRouter } from './modules/agent/agent.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { workspacesRouter } from './modules/workspaces/workspaces.routes.js';
 
 export function createApp({ devTools } = {}) {
   const app = express();
@@ -47,6 +48,7 @@ export function createApp({ devTools } = {}) {
   app.use('/notifications', notificationsRouter);
   app.use('/agent', agentRouter);
   app.use('/dashboard', dashboardRouter);
+  app.use('/workspaces', workspacesRouter);
   app.use('/', usersRouter); // /me, /skills, /meta, /users
 
   app.use(notFoundHandler);

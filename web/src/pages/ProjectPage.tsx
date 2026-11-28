@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { api, errorMessage } from '../lib/api';
 import { joinUrl } from '../lib/bridge';
 import { useLoad } from '../lib/useLoad';
 import type { ProjectDetail } from '../types';
-import { Avatar, Chip, DomainChip, ErrorNote, PageHeader, Spinner } from '../components/ui';
+import { Avatar, Chip, DomainChip, ErrorNote, PageHeader, SocialLinks, Spinner } from '../components/ui';
 import { Icon } from '../components/icons';
 
 /** Keyed by id, so moving from one project to another starts from a clean state. */
@@ -15,6 +15,7 @@ export function ProjectPage() {
 }
 
 function ProjectView({ id }: { id: string }) {
+  const navigate = useNavigate();
   const { data: project, error, loading, reload } = useLoad<ProjectDetail>(`/projects/${id}`);
   const [role, setRole] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,9 +49,16 @@ function ProjectView({ id }: { id: string }) {
       <PageHeader
         title={project.title}
         subtitle={`Started by ${project.owner.name}`}
-        action={project.isOwner && project.status === 'open' ? (
-          <Link className="btn btn-primary" to={`/concierge?projectId=${project.id}`}><Icon name="spark" /> Find teammates with AI</Link>
-        ) : undefined}
+        action={(
+          <div className="row-wrap">
+            {project.workspaceId && (
+              <Link className="btn" to={`/space/${project.workspaceId}`}><Icon name="hash" /> Open SquadSpace</Link>
+            )}
+            {project.isOwner && project.status === 'open' && (
+              <Link className="btn btn-primary" to={`/concierge?projectId=${project.id}`}><Icon name="spark" /> Find teammates with AI</Link>
+            )}
+          </div>
+        )}
       />
       <div className="two-col">
         <div className="stack-lg">
@@ -87,8 +95,21 @@ function ProjectView({ id }: { id: string }) {
             {active.map((m) => (
               <div key={m.userId} className="member">
                 <Avatar name={m.name} />
-                <div className="grow"><strong>{m.name}</strong><div className="muted small">{m.headline}</div></div>
+                <div className="grow">
+                  <strong>{m.name}</strong>
+                  <div className="muted small">{m.headline}</div>
+                  <SocialLinks githubUrl={m.githubUrl} linkedinUrl={m.linkedinUrl} compact />
+                </div>
                 <Chip tone={m.role === 'Owner' ? 'accent' : 'default'}>{m.role}</Chip>
+                {project.isOwner && m.role !== 'Owner' && (
+                  <button
+                    className="btn btn-small btn-danger"
+                    disabled={busy}
+                    onClick={() => act(() => api(`/teams/${project.teamId}/members/${m.userId}`, { method: 'DELETE' }), `${m.name} was removed from the team.`)}
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
             ))}
             {project.isOwner && requested.map((m) => (
@@ -121,6 +142,22 @@ function ProjectView({ id }: { id: string }) {
               <QRCodeSVG value={joinUrl(window.location.origin, project.joinCode)} size={180} marginSize={0} />
               <span className="join-code">{project.joinCode}</span>
               <p className="muted small">Teammates scan this in the app, or with their phone camera, to join instantly.</p>
+            </section>
+          )}
+
+          {project.myStatus === 'active' && !project.isOwner && (
+            <section className="card stack">
+              <h2>Membership</h2>
+              <button
+                className="btn btn-danger"
+                disabled={busy}
+                onClick={() => act(async () => {
+                  await api(`/teams/${project.teamId}/leave`, { method: 'POST' });
+                  navigate('/teams');
+                })}
+              >
+                Leave team
+              </button>
             </section>
           )}
 

@@ -5,7 +5,7 @@ import { DOMAIN_LABELS, percent } from '../lib/format';
 import { isNative, onNativeMessage, sendToNative } from '../lib/native';
 import { useLoad } from '../lib/useLoad';
 import type { Match, Proposal, TeamSummary, TraceStep, Weights } from '../types';
-import { Avatar, Bar, Chip, ErrorNote, PageHeader } from '../components/ui';
+import { Avatar, Bar, Chip, ErrorNote, PageHeader, SocialLinks } from '../components/ui';
 import { Icon } from '../components/icons';
 
 const EXAMPLES = [
@@ -275,6 +275,7 @@ export function ConciergePage() {
                   <div className="grow">
                     <strong>{current.user.name}</strong>
                     <div className="muted small">{current.user.headline}</div>
+                    <SocialLinks githubUrl={current.user.githubUrl} linkedinUrl={current.user.linkedinUrl} compact />
                   </div>
                   <div className="score"><strong>{percent(weighted(current, weights))}</strong><div className="muted small">match</div></div>
                 </div>

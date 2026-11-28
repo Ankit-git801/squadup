@@ -15,7 +15,7 @@ export const TABS: { key: TabKey; label: string; glyph: string; path: string | n
 /** Which tab a web route belongs to, so deep navigation still highlights the right tab. */
 export function tabForPath(path: string): TabKey {
   if (path.startsWith('/concierge')) return 'concierge';
-  if (path.startsWith('/teams') || path.startsWith('/join')) return 'teams';
+  if (path.startsWith('/teams') || path.startsWith('/join') || path.startsWith('/space')) return 'teams';
   if (path.startsWith('/inbox')) return 'inbox';
   return 'projects';
 }

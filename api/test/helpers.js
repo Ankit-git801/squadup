@@ -2,11 +2,13 @@
 import { createApp } from '../src/app.js';
 import { seed, DEMO_EMAIL, DEMO_PASSWORD } from '../src/db/seed.js';
 import { closeDb } from '../src/db/index.js';
+import { attachSocket, closeSocket } from '../src/realtime/socket.js';
 
 export async function startTestApi() {
   await seed();
   const server = createApp().listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
+  attachSocket(server);
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const call = async (method, path, { token, body } = {}) => {
@@ -25,9 +27,10 @@ export async function startTestApi() {
   };
 
   const stop = async () => {
+    closeSocket();
     await new Promise((resolve) => server.close(resolve));
     await closeDb();
   };
 
-  return { call, login, stop };
+  return { base, call, login, stop };
 }

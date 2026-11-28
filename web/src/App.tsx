@@ -14,6 +14,7 @@ import { TeamsPage } from './pages/TeamsPage';
 import { InboxPage } from './pages/InboxPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { SquadSpacePage } from './pages/SquadSpacePage';
 
 export function App() {
   const { token, loading } = useAuth();
@@ -53,6 +54,8 @@ export function App() {
         <Route path="/join/:code" element={<JoinPage />} />
         <Route path="/concierge" element={<ConciergePage />} />
         <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/space" element={<SquadSpacePage />} />
+        <Route path="/space/:workspaceId" element={<SquadSpacePage />} />
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
