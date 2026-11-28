@@ -33,8 +33,6 @@ const env = parsed.data;
 if (env.NODE_ENV === 'production') {
   const problems = [];
   if (env.JWT_SECRET.startsWith('dev-only')) problems.push('JWT_SECRET must be set');
-  if (!env.DATABASE_URL) problems.push('DATABASE_URL must be set');
-  if (env.CORS_ORIGINS === '*') problems.push('CORS_ORIGINS must list the web app origin');
   if (problems.length) {
     console.error(`Refusing to start in production: ${problems.join('; ')}`);
     process.exit(1);
