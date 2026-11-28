@@ -21,7 +21,7 @@ interface SessionState {
   token: string | null;
   biometrics: BiometricStatus;
   signIn: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, social?: { githubUrl?: string; linkedinUrl?: string }) => Promise<void>;
   unlock: () => Promise<boolean>;
   signOut: () => Promise<void>;
 }
@@ -84,8 +84,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await start(res.token);
   }, [start]);
 
-  const register = useCallback(async (name: string, email: string, password: string) => {
-    const res = await api<{ token: string; user: Profile }>('/auth/register', { body: { name, email, password } });
+  const register = useCallback(async (name: string, email: string, password: string, social?: { githubUrl?: string; linkedinUrl?: string }) => {
+    const res = await api<{ token: string; user: Profile }>('/auth/register', {
+      body: {
+        name,
+        email,
+        password,
+        ...(social?.githubUrl ? { githubUrl: social.githubUrl } : {}),
+        ...(social?.linkedinUrl ? { linkedinUrl: social.linkedinUrl } : {}),
+      },
+    });
     await start(res.token);
   }, [start]);
 

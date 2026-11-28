@@ -23,7 +23,7 @@ export const teamsRepo = {
 
   async members(teamId, exec = db) {
     const { rows } = await exec.query(
-      `SELECT tm.user_id AS "userId", u.name, u.headline, tm.role, tm.status
+      `SELECT tm.user_id AS "userId", u.name, u.headline, u.github_url AS "githubUrl", u.linkedin_url AS "linkedinUrl", tm.role, tm.status
        FROM team_members tm JOIN users u ON u.id = tm.user_id
        WHERE tm.team_id = $1
        ORDER BY (tm.role = 'Owner') DESC, tm.created_at, u.name`,
@@ -54,11 +54,16 @@ export const teamsRepo = {
     await exec.query('UPDATE team_members SET status = $3 WHERE team_id = $1 AND user_id = $2', [teamId, userId, status]);
   },
 
+  async removeMember(teamId, userId, exec = db) {
+    await exec.query('DELETE FROM team_members WHERE team_id = $1 AND user_id = $2', [teamId, userId]);
+  },
+
   /** Every team the user belongs to or has a pending invite/request for. */
   async forUser(userId, exec = db) {
     const { rows } = await exec.query(
       `SELECT t.id AS "teamId", p.id AS "projectId", p.title, p.domain, p.status AS "projectStatus",
               p.team_size AS "teamSize", tm.role, tm.status,
+              CASE WHEN tm.status = 'active' THEN w.id ELSE NULL END AS "workspaceId",
               (p.owner_id = $1) AS "isOwner",
               (SELECT count(*)::int FROM team_members x WHERE x.team_id = t.id AND x.status = 'active') AS "memberCount",
               -- Pending requests are the owner's business only.
@@ -68,6 +73,7 @@ export const teamsRepo = {
        FROM team_members tm
        JOIN teams t ON t.id = tm.team_id
        JOIN projects p ON p.id = t.project_id
+       LEFT JOIN workspaces w ON w.team_id = t.id
        WHERE tm.user_id = $1 AND tm.status <> 'declined'
        ORDER BY tm.created_at DESC`,
       [userId],

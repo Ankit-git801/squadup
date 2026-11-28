@@ -7,6 +7,7 @@ import { teamsRepo } from '../teams/teams.repo.js';
 import { messagesRepo } from '../messages/messages.repo.js';
 import { notificationsRepo } from '../notifications/notifications.repo.js';
 import { deliverPush } from '../notifications/push.js';
+import { grantWorkspaceAccess } from '../../realtime/socket.js';
 import { agentRepo } from './agent.repo.js';
 import { runConcierge } from './workflow.js';
 import { draftIntro } from './tools/draftIntro.js';
@@ -72,7 +73,7 @@ export const agentService = {
    * role, so this endpoint cannot be used to message arbitrary users.
    */
   async approve(userId, id, { picks, projectTitle }) {
-    const { summary, notifications } = await transaction(async (tx) => {
+    const { summary, notifications, createdWorkspaceId } = await transaction(async (tx) => {
       const proposal = await agentRepo.decide(id, userId, 'approved', tx);
       if (!proposal) throw conflict('This proposal was already decided or does not exist');
 
@@ -93,13 +94,14 @@ export const agentService = {
       // Attach to the user's project, or create one from the goal if they started from scratch.
       let projectId = proposal.projectId;
       let teamId;
+      let newWorkspaceId = null;
       if (projectId) {
         const project = await projectsRepo.lockById(projectId, tx);
         if (!project || project.ownerId !== userId) throw forbidden('You no longer own this project');
         if (project.status === 'closed') throw conflict('This project is closed');
         teamId = (await teamsRepo.findByProject(projectId, tx)).id;
       } else {
-        ({ projectId, teamId } = await createProjectWithTeam(tx, {
+        ({ projectId, teamId, workspaceId: newWorkspaceId } = await createProjectWithTeam(tx, {
           ownerId: userId,
           title: projectTitle || defaultTitle(requirement.domain),
           domain: requirement.domain,
@@ -125,8 +127,13 @@ export const agentService = {
           data: { projectId, teamId },
         }, tx));
       }
-      return { summary: { proposalId: id, projectId, teamId, invitesSent: created.length }, notifications: created };
+      return {
+        summary: { proposalId: id, projectId, teamId, invitesSent: created.length },
+        notifications: created,
+        createdWorkspaceId: newWorkspaceId,
+      };
     });
+    if (createdWorkspaceId) await grantWorkspaceAccess(userId, createdWorkspaceId);
     // Push only after the transaction has committed, so nobody is notified about a rolled-back invite.
     await deliverPush(notifications);
     return summary;

@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { validateGitHubUrl, validateLinkedInUrl } from '../lib/socialUrls';
 import type { Profile } from '../types';
+import { Icon } from '../components/icons';
 import { ErrorNote } from '../components/ui';
 
 type AuthResponse = { token: string; user: Profile };
@@ -12,6 +14,9 @@ export function LoginPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ githubUrl?: string; linkedinUrl?: string }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,10 +33,30 @@ export function LoginPage() {
     }
   }
 
+  function switchMode(next: 'login' | 'register') {
+    setMode(next);
+    setError(null);
+    setFieldErrors({});
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (mode === 'login') submit({ email, password }, '/auth/login');
-    else submit({ name, email, password }, '/auth/register');
+    if (mode === 'login') {
+      submit({ email, password }, '/auth/login');
+      return;
+    }
+    const ghError = validateGitHubUrl(githubUrl);
+    const liError = validateLinkedInUrl(linkedinUrl);
+    if (ghError || liError) {
+      setFieldErrors({ githubUrl: ghError ?? undefined, linkedinUrl: liError ?? undefined });
+      setError(ghError || liError);
+      return;
+    }
+    setFieldErrors({});
+    const payload: Record<string, string> = { name, email, password };
+    if (githubUrl.trim()) payload.githubUrl = githubUrl.trim();
+    if (linkedinUrl.trim()) payload.linkedinUrl = linkedinUrl.trim();
+    submit(payload, '/auth/register');
   }
 
   return (
@@ -50,8 +75,8 @@ export function LoginPage() {
       <section className="login-form">
         <form className="card" onSubmit={onSubmit}>
           <div className="tabs" role="tablist">
-            <button type="button" className={`tab${mode === 'login' ? ' active' : ''}`} onClick={() => setMode('login')}>Sign in</button>
-            <button type="button" className={`tab${mode === 'register' ? ' active' : ''}`} onClick={() => setMode('register')}>Create account</button>
+            <button type="button" className={`tab${mode === 'login' ? ' active' : ''}`} onClick={() => switchMode('login')}>Sign in</button>
+            <button type="button" className={`tab${mode === 'register' ? ' active' : ''}`} onClick={() => switchMode('register')}>Create account</button>
           </div>
           {mode === 'register' && (
             <label className="field">
@@ -68,6 +93,42 @@ export function LoginPage() {
             <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'register' ? 8 : 1}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </label>
+          {mode === 'register' && (
+            <>
+              <label className="field">
+                <span><Icon name="github" size={14} /> GitHub Profile URL</span>
+                <input
+                  className="input"
+                  type="url"
+                  value={githubUrl}
+                  onChange={(e) => {
+                    setGithubUrl(e.target.value);
+                    if (fieldErrors.githubUrl) setFieldErrors((f) => ({ ...f, githubUrl: undefined }));
+                  }}
+                  placeholder="https://github.com/username"
+                  maxLength={200}
+                  autoComplete="url"
+                />
+                {fieldErrors.githubUrl && <span className="field-error" role="alert">{fieldErrors.githubUrl}</span>}
+              </label>
+              <label className="field">
+                <span><Icon name="linkedin" size={14} /> LinkedIn Profile URL</span>
+                <input
+                  className="input"
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(e) => {
+                    setLinkedinUrl(e.target.value);
+                    if (fieldErrors.linkedinUrl) setFieldErrors((f) => ({ ...f, linkedinUrl: undefined }));
+                  }}
+                  placeholder="https://www.linkedin.com/in/username/"
+                  maxLength={250}
+                  autoComplete="url"
+                />
+                {fieldErrors.linkedinUrl && <span className="field-error" role="alert">{fieldErrors.linkedinUrl}</span>}
+              </label>
+            </>
+          )}
           {error && <ErrorNote message={error} />}
           <button className="btn btn-primary" disabled={busy}>{busy ? 'Please wait' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
           <button type="button" className="btn" disabled={busy} onClick={() => submit({ email: 'demo@squadup.app', password: 'demo1234' }, '/auth/login')}>

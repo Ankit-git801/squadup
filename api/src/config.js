@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { existsSync } from 'node:fs';
 
 // Load .env for local development. In production the host injects real environment variables.
-if (existsSync('.env') && typeof process.loadEnvFile === 'function') process.loadEnvFile('.env');
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -33,6 +33,8 @@ const env = parsed.data;
 if (env.NODE_ENV === 'production') {
   const problems = [];
   if (env.JWT_SECRET.startsWith('dev-only')) problems.push('JWT_SECRET must be set');
+  if (!env.DATABASE_URL) problems.push('DATABASE_URL must be set');
+  if (env.CORS_ORIGINS === '*') problems.push('CORS_ORIGINS must list the web app origin');
   if (problems.length) {
     console.error(`Refusing to start in production: ${problems.join('; ')}`);
     process.exit(1);

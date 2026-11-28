@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { DAYS, DOMAINS, DOMAIN_LABELS, SLOTS } from '../lib/format';
+import { validateGitHubUrl, validateLinkedInUrl } from '../lib/socialUrls';
 import { useLoad } from '../lib/useLoad';
 import type { Profile } from '../types';
-import { Avatar, ErrorNote, PageHeader } from '../components/ui';
+import { Icon } from '../components/icons';
+import { Avatar, ErrorNote, PageHeader, SocialLinks } from '../components/ui';
 
 /** Browser version of the profile editor. Inside the app the Profile tab is a native screen. */
 export function ProfilePage() {
@@ -30,13 +32,22 @@ function ProfileEditor({ user }: { user: Profile }) {
   const hasSlot = (day: number, slot: number) => form.availability.some((a) => a.day === day && a.slot === slot);
 
   async function save() {
+    const ghError = validateGitHubUrl(form.githubUrl ?? '');
+    const liError = validateLinkedInUrl(form.linkedinUrl ?? '');
+    if (ghError || liError) {
+      setError(ghError || liError);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const updated = await api<Profile>('/me', {
         method: 'PUT',
         body: {
-          name: form.name, headline: form.headline, bio: form.bio, interests: form.interests, experienceLevel: form.experienceLevel,
+          name: form.name, headline: form.headline, bio: form.bio,
+          githubUrl: (form.githubUrl ?? '').trim(),
+          linkedinUrl: (form.linkedinUrl ?? '').trim(),
+          interests: form.interests, experienceLevel: form.experienceLevel,
           skills: form.skills.map((s) => ({ name: s.name, level: s.level })), availability: form.availability,
         },
       });
@@ -58,10 +69,21 @@ function ProfileEditor({ user }: { user: Profile }) {
         action={<button className="btn" onClick={signOut}>Sign out</button>} />
       <div className="stack-lg" style={{ maxWidth: 760 }}>
         <section className="card stack">
-          <div className="row"><Avatar name={form.name || '?'} size={56} /><div><strong>{form.name}</strong><div className="muted small">{user.email}</div></div></div>
+          <div className="spread" style={{ flexWrap: 'wrap' }}>
+            <div className="row"><Avatar name={form.name || '?'} size={56} /><div><strong>{form.name}</strong><div className="muted small">{user.email}</div></div></div>
+            <SocialLinks githubUrl={user.githubUrl} linkedinUrl={user.linkedinUrl} />
+          </div>
           <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => patch({ name: e.target.value })} maxLength={80} /></label>
           <label className="field"><span>Headline</span><input className="input" value={form.headline} onChange={(e) => patch({ headline: e.target.value })} maxLength={120} placeholder="Backend developer · 3rd year CSE" /></label>
           <label className="field"><span>About</span><textarea className="textarea" value={form.bio} onChange={(e) => patch({ bio: e.target.value })} maxLength={600} /></label>
+          <label className="field">
+            <span><Icon name="github" size={14} /> GitHub Profile URL</span>
+            <input className="input" type="url" value={form.githubUrl ?? ''} onChange={(e) => patch({ githubUrl: e.target.value })} maxLength={200} placeholder="https://github.com/username" />
+          </label>
+          <label className="field">
+            <span><Icon name="linkedin" size={14} /> LinkedIn Profile URL</span>
+            <input className="input" type="url" value={form.linkedinUrl ?? ''} onChange={(e) => patch({ linkedinUrl: e.target.value })} maxLength={250} placeholder="https://www.linkedin.com/in/username/" />
+          </label>
           <label className="field">
             <span>Experience level: {form.experienceLevel} of 5</span>
             <input type="range" min={1} max={5} step={1} value={form.experienceLevel} onChange={(e) => patch({ experienceLevel: Number(e.target.value) })} />

@@ -77,4 +77,8 @@ export const projectsRepo = {
   async markRoleFilled(projectId, role, exec = db) {
     await exec.query('UPDATE project_roles SET filled = true WHERE project_id = $1 AND lower(role) = lower($2)', [projectId, role]);
   },
+
+  async reopenRole(projectId, role, exec = db) {
+    await exec.query('UPDATE project_roles SET filled = false WHERE project_id = $1 AND lower(role) = lower($2)', [projectId, role]);
+  },
 };

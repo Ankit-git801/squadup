@@ -9,6 +9,8 @@ import { getDb, closeDb, transaction } from './index.js';
 import { migrate } from './migrate.js';
 import { usersRepo } from '../modules/users/users.repo.js';
 import { createProjectWithTeam } from '../modules/projects/projects.service.js';
+import { teamsRepo } from '../modules/teams/teams.repo.js';
+import { workspacesRepo } from '../modules/workspaces/workspaces.repo.js';
 
 export const DEMO_PASSWORD = 'demo1234';
 export const DEMO_EMAIL = 'demo@squadup.app';
@@ -105,7 +107,8 @@ function buildStudents() {
 export async function seed() {
   const database = await getDb();
   await migrate();
-  await database.exec(`TRUNCATE device_tokens, notifications, messages, agent_proposals, team_members, teams,
+  await database.exec(`TRUNCATE channel_read_status, channel_messages, channels, workspaces,
+    device_tokens, notifications, messages, agent_proposals, team_members, teams,
     project_roles, projects, availability, user_skills, skills, users RESTART IDENTITY CASCADE`);
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -139,19 +142,68 @@ export async function seed() {
     }
 
     // Projects are owned by seeded students (not the demo user), created oldest first.
+    const seededTeams = [];
     for (let i = PROJECTS.length - 1; i >= 0; i -= 1) {
       const [title, domain, description, roles] = PROJECTS[i];
-      const { projectId } = await createProjectWithTeam(tx, {
+      const { projectId, teamId, workspaceId } = await createProjectWithTeam(tx, {
         ownerId: ids[1 + ((i * 4) % students.length)],
         title, domain, description,
         teamSize: roles.length + 2,
         roles: roles.map(([role, skills]) => ({ role, skills })),
       });
       await tx.query("UPDATE projects SET created_at = now() - ($2 * interval '3 hours') WHERE id = $1", [projectId, i]);
+      seededTeams.push({ i, projectId, teamId, workspaceId, ownerId: ids[1 + ((i * 4) % students.length)], title });
+    }
+
+    // Give Demo Student two distinct SquadSpace workspaces right out of the box:
+    // 1) Active Team Member in PocketLedger (index 0)
+    // 2) Active Team Leader in a dedicated FinTech AI Hackathon project
+    const pocket = seededTeams.find((p) => p.i === 0);
+    if (pocket) {
+      await teamsRepo.upsertMember({ teamId: pocket.teamId, userId: ids[0], role: 'Product & SQL lead', status: 'active' }, tx);
+      const pocketChannels = await workspacesRepo.listChannels(pocket.workspaceId, ids[0], tx);
+      const general = pocketChannels.find((c) => c.name === 'general');
+      if (general) {
+        await workspacesRepo.createMessage({
+          channelId: general.id,
+          senderId: pocket.ownerId,
+          body: 'Welcome to PocketLedger! Check #development for the UPI split schema.',
+        }, tx);
+      }
+    }
+
+    const demoLead = await createProjectWithTeam(tx, {
+      ownerId: ids[0],
+      title: 'FinTech AI Hackathon',
+      domain: 'fintech',
+      description: 'Real-time expense intelligence and smart savings coach for students.',
+      teamSize: 4,
+      roles: [
+        { role: 'Frontend developer', skills: ['React', 'TypeScript'] },
+        { role: 'Backend developer', skills: ['Node.js', 'PostgreSQL'] },
+      ],
+    });
+    await teamsRepo.upsertMember({ teamId: demoLead.teamId, userId: ids[2], role: 'Frontend developer', status: 'active' }, tx);
+    const leadChannels = await workspacesRepo.listChannels(demoLead.workspaceId, ids[0], tx);
+    const leadGeneral = leadChannels.find((c) => c.name === 'general');
+    const leadDev = leadChannels.find((c) => c.name === 'development');
+    if (leadGeneral) {
+      await workspacesRepo.createMessage({
+        channelId: leadGeneral.id,
+        senderId: ids[2],
+        body: 'Excited to build the FinTech AI Hackathon demo! Ready to scaffold the React UI.',
+      }, tx);
+    }
+    if (leadDev) {
+      await workspacesRepo.createMessage({
+        channelId: leadDev.id,
+        senderId: ids[2],
+        body: 'Here is our API health endpoint check:\n```ts\nconst res = await fetch("/health");\n```',
+      }, tx);
     }
   });
 
-  return { skills: Object.values(SKILLS).flat().length, students: students.length + 1, projects: PROJECTS.length };
+  return { skills: Object.values(SKILLS).flat().length, students: students.length + 1, projects: PROJECTS.length + 1 };
 }
 
 /**

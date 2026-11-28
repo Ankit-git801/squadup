@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { pageQuery, paged } from '../../lib/pagination.js';
+import { githubUrlSchema, linkedinUrlSchema } from '../../lib/socialUrls.js';
 import { usersService } from './users.service.js';
 
 const DOMAINS = ['fintech', 'healthtech', 'edtech', 'ai', 'climate', 'gaming', 'social', 'ecommerce', 'general'];
@@ -11,6 +12,8 @@ const profileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   headline: z.string().trim().max(120).optional(),
   bio: z.string().trim().max(600).optional(),
+  githubUrl: githubUrlSchema.optional(),
+  linkedinUrl: linkedinUrlSchema.optional(),
   interests: z.array(z.enum(DOMAINS)).max(9).optional(),
   experienceLevel: z.number().int().min(1).max(5).optional(),
   skills: z.array(z.object({ name: z.string().min(1).max(40), level: z.number().int().min(1).max(5).default(3) })).max(20).optional(),
