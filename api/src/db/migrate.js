@@ -1,7 +1,7 @@
 // Forward-only migrations: every .sql file in ./migrations runs once, in name order.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getDb, closeDb } from './index.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrations');
@@ -24,7 +24,7 @@ export async function migrate() {
   return ran;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const ran = await migrate();
   console.log(ran.length ? `Applied: ${ran.join(', ')}` : 'Database is up to date');
   await closeDb();

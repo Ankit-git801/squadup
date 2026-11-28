@@ -2,6 +2,7 @@
 // gives the same people and the demo query always returns the same matches.
 //   npm run seed            reset and load
 // Every seeded account uses the password in DEMO_PASSWORD.
+import { pathToFileURL } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
@@ -177,7 +178,7 @@ async function reseedRunningApi() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (config.env === 'production' && !process.argv.includes('--force')) {
     console.error('Refusing to reset a production database. Pass --force if you really mean it.');
     process.exit(1);
