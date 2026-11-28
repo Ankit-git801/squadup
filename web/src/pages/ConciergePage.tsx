@@ -178,8 +178,13 @@ export function ConciergePage() {
             )}
           </div>
           {phase === 'idle' && (
-            <div className="row-wrap">
-              {EXAMPLES.map((example) => <button key={example} className="chip" onClick={() => setGoal(example)}>{example}</button>)}
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="muted small">Try an example:</span>
+              {EXAMPLES.map((example) => (
+                <button key={example} className="btn btn-small" style={{ justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '8px 12px' }} onClick={() => setGoal(example)}>
+                  {example}
+                </button>
+              ))}
             </div>
           )}
           <div className="row-wrap">
